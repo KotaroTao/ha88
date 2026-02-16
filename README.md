@@ -182,6 +182,52 @@ gunzip -c your_database_name_YYYYMMDD_HHMMSS.dump.gz | pg_restore \
 
 ## トラブルシューティング
 
+### SSH接続で「no matching host key type found」と出る
+
+```
+Unable to negotiate with XXX.XXX.XXX.XX port 22: no matching host key type found.
+Their offer: ssh-rsa,ssh-dss
+```
+
+新しいバージョンのSSHクライアント (OpenSSH 8.8以降) では、セキュリティ上の理由で
+古いホスト鍵アルゴリズム (`ssh-rsa`, `ssh-dss`) がデフォルトで無効になっています。
+EX-CLOUD のサーバが古いアルゴリズムのみ対応している場合にこのエラーが出ます。
+
+**対処法A: コマンドにオプションを追加**
+
+```bash
+ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa ユーザ名@サーバIP
+```
+
+`scp` の場合も同様です:
+
+```bash
+scp -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa pg_dump.sh ユーザ名@サーバIP:~/
+```
+
+**対処法B: SSH設定ファイルに記述（推奨）**
+
+毎回オプションを付けなくて済むように、設定ファイルに書いておきます。
+
+Windows (PowerShell):
+```powershell
+notepad $HOME\.ssh\config
+```
+
+Mac / Linux:
+```bash
+vi ~/.ssh/config
+```
+
+以下を追記して保存:
+```
+Host EX-CLOUDのサーバIP
+    HostKeyAlgorithms +ssh-rsa
+    PubkeyAcceptedAlgorithms +ssh-rsa
+```
+
+これ以降は通常通り `ssh ユーザ名@サーバIP` で接続できます。
+
 ### 「pg_dump: command not found」と出る
 
 PostgreSQL クライアントがインストールされていません:
